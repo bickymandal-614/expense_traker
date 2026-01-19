@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
+import {  useNavigate } from 'react-router'
 
-function AddModel({setToggle}) {
+function AddModel() {
     const [data,setData]= useState(()=> {
         const localData = localStorage.getItem("expenseData")
         const parseDtata = JSON.parse(localData)
@@ -11,26 +12,50 @@ function AddModel({setToggle}) {
     const [category,setCategory]= useState("Food & Dinning")
     const [date,setDate]= useState()
 
+    const navigate = useNavigate()
+
+    
+    const editData = localStorage.getItem("editData")
+    const parsedData = JSON.parse(editData)
+
+    useEffect(()=>{
+        if(parsedData != null){
+            setAmount(parsedData.amount)
+        setCategory(parsedData.category)
+        setDate(parsedData.date)
+        setDesc(parsedData.desc)
+        }
+    },[])
 
     const handleSubmit =(event)=>{
         event.preventDefault()  
-        console.log("hello")
-        if(amount== undefined || desc == "" || date== undefined){
+        if(editData){
+           const updatedData =  data.map((item)=> item.desc == parsedData.desc? {...item, amount, category, date, desc}: item)
+           localStorage.setItem("expenseData", JSON.stringify(updatedData))
+           localStorage.removeItem("editData")
+           navigate("/")
+        }else{
+            if(amount== undefined || desc == "" || date== undefined){
             alert("Please provide all details.")
         }else{
-            console.log(typeof(amount))
             const singleData = {
                 amount, desc, category, date
             }
-            setData([...data,singleData])
+            setData([singleData,...data])
             
             setAmount()
             setDesc("")
             setDate()
             setAmount(0)
+            navigate("/")
         }
-
+        }
     }
+    const handleCancel = (event)=>{
+        event.preventDefault()
+        localStorage.removeItem("editData")
+        navigate("/")
+        }
 
     useEffect(()=>{
        localStorage.setItem("expenseData", JSON.stringify(data))
@@ -88,9 +113,9 @@ function AddModel({setToggle}) {
                     <div className='flex gap-2 justify-between text-[14px]'>
                         <button
                         onClick={(event)=>handleSubmit(event)}
-                        className='bg-black text-white px-10 py-2 rounded-md w-full'>Add Expense</button>
+                        className='bg-black text-white px-10 py-2 rounded-md w-full'>{parsedData != null?"Update Expense": "Add Expense"}</button>
                         <button
-                        onClick={()=> setToggle(false)}
+                        onClick={(event)=> handleCancel(event)}
                         className=' px-10 py-2 border border-gray-300 hover:bg-gray-100 hover:cursor-pointer rounded-md w-full'>Cancel</button>
                     </div>
                 </form>
